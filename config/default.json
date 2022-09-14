@@ -1,0 +1,6 @@
+{
+  "serverPort": 5000,
+  "dbUrl": "mongodb://localhost:27017/cloud-disk",
+  "secretKey": "dkhfgnhr7fhjfkl324nmdkakd",
+  "filePath": "C:\\Users\\maksi\\WebstormProjects\\server_node\\server\\files"
+}
