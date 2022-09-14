@@ -21,6 +21,7 @@
     "jsonwebtoken": "^8.5.1",
     "mongodb": "^4.9.1",
     "mongoose": "^6.5.4",
-    "sharp": "^0.31.0"
+    "sharp": "^0.31.0",
+    "uuid": "^9.0.0"
   }
 }
