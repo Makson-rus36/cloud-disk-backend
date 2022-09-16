@@ -188,35 +188,6 @@ class FileController {
         }
     }
 
-    async uploadAvatar(res, req){
-        try{
-            const file = req.files.file
-            if(file.name.split(".").pop()!=='jpg')
-                return res.status(400).json({message: {avatarUploadError: "Avatar must be file with extension .jpg"}})
-            const user = await User.findById(req.user.id)
-            const avatarName = uuid.v4()+".jpg"
-            await file.mv(config.get("staticPath") + "\\" + avatarName)
-            user.avatar = avatarName
-            user.save()
-            return res.json(user)
-
-        }catch (e){
-            return res.status(400).json({message: {avatarUploadError: "Avatar upload error"}})
-        }
-    }
-    async deleteAvatar(res, req){
-        try{
-            const user = await User.findById(req.user.id)
-            fs.unlinkSync(config.get("staticPath") + "\\" + user.avatar)
-            user.avatar = null
-            user.save()
-
-            return res.json(user)
-
-        }catch (e){
-            return res.status(400).json({message: {avatarUploadError: "Avatar delete error"}})
-        }
-    }
 }
 
 module.exports = new FileController()

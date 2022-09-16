@@ -14,8 +14,6 @@ router.get('', authMiddleware, fileController.fetchFiles)
 router.get('/download', authMiddleware, fileController.downloadFile)
 router.delete('/delete', authMiddleware, fileController.deleteFile)
 router.get('/preview', fileController.getPreview)
-router.post('/avatar', authMiddleware, fileController.uploadAvatar)
-router.delete('/avatar', authMiddleware, fileController.deleteAvatar)
 
 
 module.exports=router
