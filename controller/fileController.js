@@ -1,10 +1,13 @@
 const fileService = require("../service/file.service")
 const User = require("../models/User")
 const File = require("../models/File")
+const ShareFiles = require("../models/ShareFiles")
 const config = require("config")
 const fs = require("fs")
 const MongoClient = require("mongodb").MongoClient;
 const sharp = require("sharp")
+const uuid = require("uuid")
+const utils = require("../utils/utils")
 
 
 class FileController {
@@ -74,6 +77,97 @@ class FileController {
             }
         } catch (e) {
             return res.status(400).json({message: {fileFetchError: "Can not fetch files"}})
+        }
+    }
+
+    async fetchPublicFiles(req, res) {
+        try {
+            let {sort, sortDirection, search, parent} = req.query
+            const publicId = req.query.linkId;
+            const shareFilesObj = await ShareFiles.findById(publicId);
+
+            async function getFilesPublic(publicId, sort, sortDirection, search, parent) {
+                try {
+                    let files = null
+                    if (!search)
+                        files = await File.find({accessLink: publicId, parent: parent}).sort({[sort]: sortDirection})
+                    else
+                        files = (await File.find({
+                            accessLink: publicId,
+                            parent: parent
+                        }).sort({[sort]: sortDirection})).filter(file => file.name.toUpperCase().includes(search.toUpperCase()))
+
+
+                    return (files)
+                } catch (e) {
+                    console.log(e)
+                    return []
+                }
+            }
+
+            if (shareFilesObj.dateExpired) {
+                if (shareFilesObj.dateExpired > Date.now()) {
+                    return res.json(await getFilesPublic(publicId, sort, sortDirection, search, parent))
+                } else {
+                    return res.status(403).json({linkExpired: "Link is expired."})
+                }
+            } else {
+                return res.json(await getFilesPublic(publicId, sort, sortDirection, search, parent))
+            }
+        } catch (e) {
+            console.log(e)
+            return res.status(500).json({message: "Internal Server Error"})
+        }
+    }
+
+
+    async createShareFiles(req, res) {
+        try {
+            const filesId = req.body.filesId;
+            let allFilesId = []
+            const getFileChilds = async (fileParent, arr) => {
+                let filesC = await File.find({parent: fileParent})
+                for (let f1 of filesC) {
+                    arr.push(f1)
+                    arr = await getFileChilds(f1, arr)
+                }
+                return arr;
+            }
+            for (let fileId of filesId) {
+                const file = await File.findById(fileId);
+                if (file.type === 'dir') {
+                    const arrF = (await getFileChilds(file, [])).reverse()
+                    let filesIds = []
+                    for (let file of arrF) {
+                        filesIds.push(file._id)
+                    }
+                    allFilesId = allFilesId.concat(filesIds)
+                    allFilesId.push(file._id)
+                } else {
+                    allFilesId.push(file._id)
+                }
+            }
+
+            console.log(allFilesId)
+            console.log(req.user.id)
+            const dateExpired = req.body.dateExpired ? req.body.dateExpired : null
+            let shareFiles = new ShareFiles({
+                filesId: allFilesId,
+                dateExpired: dateExpired,
+                grant: [utils.GRANT_ACCESS.READ],
+                user: (await User.findById(req.user.id))._id
+            })
+            await shareFiles.save()
+            for (let fileId of allFilesId) {
+                const file = await File.findById(fileId);
+                file.accessLink = shareFiles.id
+                await file.save()
+
+            }
+            return res.json({idLink: shareFiles.id})
+        } catch (e) {
+            console.log(e)
+            return res.status(500).json({message: "Internal Server Error"})
         }
     }
 
@@ -186,6 +280,7 @@ class FileController {
             return res.status(400).json({message: {fileDeleteError: "File delete error"}})
         }
     }
+
 }
 
 module.exports = new FileController()
