@@ -14,6 +14,8 @@ router.get('', authMiddleware, fileController.fetchFiles)
 router.get('/download', authMiddleware, fileController.downloadFile)
 router.delete('/delete', authMiddleware, fileController.deleteFile)
 router.get('/preview', fileController.getPreview)
+router.post("/share-create",authMiddleware, fileController.createShareFiles)
+router.post("/get-public", fileController.fetchPublicFiles)
 
 
 module.exports=router
