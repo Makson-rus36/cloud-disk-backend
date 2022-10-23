@@ -8,6 +8,8 @@ const MongoClient = require("mongodb").MongoClient;
 const sharp = require("sharp")
 const uuid = require("uuid")
 const utils = require("../utils/utils")
+const JSZip = require("jszip");
+const admzip = require('adm-zip')
 
 
 class FileController {
@@ -124,6 +126,7 @@ class FileController {
     async createShareFiles(req, res) {
         try {
             const filesId = req.body.filesId;
+            const name = req.body.name;
             let allFilesId = []
             const getFileChilds = async (fileParent, arr) => {
                 let filesC = await File.find({parent: fileParent})
@@ -152,6 +155,7 @@ class FileController {
             console.log(req.user.id)
             const dateExpired = req.body.dateExpired ? req.body.dateExpired : null
             let shareFiles = new ShareFiles({
+                name: name,
                 filesId: allFilesId,
                 dateExpired: dateExpired,
                 grant: [utils.GRANT_ACCESS.READ],
@@ -160,7 +164,7 @@ class FileController {
             await shareFiles.save()
             for (let fileId of allFilesId) {
                 const file = await File.findById(fileId);
-                file.accessLink = shareFiles.id
+                file.accessLink.push(shareFiles.id)
                 await file.save()
 
             }
@@ -234,6 +238,31 @@ class FileController {
         } catch (e) {
             console.log(e)
             return res.status(500).json({message: {fileCreateError: e}})
+        }
+    }
+
+    async downloadZipFile(req, res){
+        try {
+            const {linkId} = req.query
+            const shareFiles = await ShareFiles.findById(linkId);
+            const zp = new admzip();
+            for (let fileId of shareFiles.filesId) {
+                let file = await File.findById(fileId)
+                let path = config.get("filePath") + '\\' + shareFiles.user + "\\" + file.path
+                if (fs.existsSync(path) && file.type!=="dir") {
+                    zp.addLocalFile(
+                        path
+                    );
+                }
+            }
+            const data = zp.toBuffer();
+            res.set('Content-Type','application/octet-stream');
+            res.set('Content-Disposition', 'attachment;filename*=UTF-8\'\''+encodeURI(shareFiles.name)+'.zip');
+            res.set('Content-Length',data.length);
+            res.send(data);
+        }catch (e) {
+            console.log(e)
+            return res.status(500).json({message: {fileDownloadError: "Download error"}})
         }
     }
 
