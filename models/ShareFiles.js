@@ -3,6 +3,7 @@ const {Schema, ObjectId, model} = require("mongoose");
 
 
 const ShareFiles = new Schema({
+    name:{type: String, default: Date.now().toLocaleString()},
     dateCreated:{type: Date, default: Date.now()},
     filesId:[{type: ObjectId, ref:"File"}],
     dateExpired:{type: Date, required: false},
