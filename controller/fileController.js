@@ -243,6 +243,16 @@ class FileController {
 
     async downloadZipFile(req, res){
         try {
+            function buildInternalPath(path){
+                let array = path.split("\\")
+                let outputPath = "";
+                if(array.length>0){
+                    for (let i = 0; i < array.length-1; i++) {
+                        outputPath += array[i]
+                    }
+                }
+                return outputPath;
+            }
             const {linkId} = req.query
             const shareFiles = await ShareFiles.findById(linkId);
             const zp = new admzip();
@@ -251,7 +261,8 @@ class FileController {
                 let path = config.get("filePath") + '\\' + shareFiles.user + "\\" + file.path
                 if (fs.existsSync(path) && file.type!=="dir") {
                     zp.addLocalFile(
-                        path
+                        path,
+                        buildInternalPath(file.path)
                     );
                 }
             }
