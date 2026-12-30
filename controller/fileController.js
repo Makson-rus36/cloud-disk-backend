@@ -198,6 +198,7 @@ class FileController {
     async uploadFile(req, res) {
         try {
             const file = req.files.file
+            const fileName = decodeURI(req.body.fileName)
 
             const parent = await File.findOne({user: req.user.id, _id: req.body.parent})
             const user = await User.findOne({_id: req.user.id})
@@ -208,21 +209,21 @@ class FileController {
 
             let path;
             if (parent) {
-                path = `${config.get("filePath")}\\${user._id}\\${parent.path}\\${file.name}`
+                path = `${config.get("filePath")}\\${user._id}\\${parent.path}\\${decodeURI(fileName)}`
             } else {
-                path = `${config.get("filePath")}\\${user._id}\\${file.name}`
+                path = `${config.get("filePath")}\\${user._id}\\${decodeURI(fileName)}`
             }
             if (fs.existsSync(path)) {
                 return res.status(400).json({message: {fileCreateError: "Данный файл существует"}})
             }
             file.mv(path)
-            const type = file.name.split(".").pop()
-            let filePath = file.name
+            const type = fileName.split(".").pop()
+            let filePath = fileName
             if (parent) {
-                filePath = parent.path + "\\" + file.name
+                filePath = parent.path + "\\" + fileName
             }
             const dbFile = new File({
-                name: file.name,
+                name: fileName,
                 type,
                 size: file.size,
                 path: filePath,
